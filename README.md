@@ -34,7 +34,7 @@ Set these values in .env.local before starting or building.
 |---|---|
 |NEXT_PUBLIC_SUPABASE_URL|Project API URL|
 |NEXT_PUBLIC_SUPABASE_ANON_KEY|Public anon key|
-|SUPABASE_SERVICE_ROLE_KEY|Private service role key for account provisioning and deletion|
+|SUPABASE_SERVICE_ROLE_KEY|Optional server-only key for account provisioning and deletion when using the direct Next.js handler|
 |NEXT_PUBLIC_DEMO|false in production. true enables seeded account shortcuts for isolated demos|
 
 ```sh
@@ -42,6 +42,12 @@ npm run dev
 ```
 
 Visit [sign in](http://localhost:3000/login). Restart after changing environment settings. Public variables are compiled into the client at build time.
+
+## Hosted account management
+
+The configured hosted project uses the deployed portal-accounts Supabase Edge Function. Leave SUPABASE_SERVICE_ROLE_KEY unset in Next.js for this mode. The Next.js route forwards the signed-in user token. The function verifies that token with Auth and checks the admin role in profiles before using its managed server credential. The shared handler validates input and only provisions or removes student and faculty accounts.
+
+For a fresh project, either set the private server variable above or sign in to the Supabase CLI and run `npx supabase functions deploy portal-accounts --project-ref YOUR_PROJECT_REF` from this directory. Keep JWT verification enabled. For a local demo the setup script uses the local service key in Next.js. Keep real credentials out of source control.
 
 ## Demo credentials
 

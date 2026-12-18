@@ -1,6 +1,7 @@
+import { account } from "../../../../supabase/functions/_shared/accounts";
 import { server } from "@/lib/supabase/server";
 import { createClient } from "@supabase/supabase-js";
-import { batches, forms, contact, command, password } from "@/lib/validators";
+import { batches, forms, contact, command } from "@/lib/validators";
 import { ZodError } from "zod";
 const fail = (error: string, status = 400) =>
   Response.json({ error }, { status });
@@ -65,61 +66,36 @@ export async function POST(req: Request) {
           .throwOnError();
         return ok();
       }
-      if (!process.env.SUPABASE_SERVICE_ROLE_KEY)
-        return fail(
-          "Account creation and deletion require the Supabase server key.",
-          503,
+      if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+        const { data: session } = await db.auth.getSession();
+        if (!session.session) return fail("Session expired", 401);
+        const response = await fetch(
+          process.env.NEXT_PUBLIC_SUPABASE_URL +
+            "/functions/v1/portal-accounts",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+              Authorization: "Bearer " + session.session.access_token,
+            },
+            body: JSON.stringify(cmd),
+            redirect: "error",
+          },
         );
+        if (!response.ok)
+          return fail(
+            (await response.json()).error || "Account service unavailable",
+            response.status,
+          );
+        return ok();
+      }
       const privileged = createClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
         process.env.SUPABASE_SERVICE_ROLE_KEY!,
         { auth: { persistSession: false, autoRefreshToken: false } },
       );
-      const admin = privileged.auth.admin;
-      if (id)
-        await db.from(table).select("id").eq("id", id).single().throwOnError();
-      if (remove) {
-        for (const bucket of ["avatars", "documents"]) {
-          const store = privileged.storage.from(bucket);
-          while (true) {
-            const { data: files, error } = await store.list(id!, {
-              limit: 100,
-            });
-            if (error) return fail(error.message);
-            if (!files.length) break;
-            if (files.some((file) => !file.id))
-              return fail("Remove nested folders from Storage first");
-            const result = await store.remove(
-              files.map((file) => id + "/" + file.name),
-            );
-            if (result.error) return fail(result.error.message);
-          }
-        }
-        const { error } = await admin.deleteUser(id!);
-        if (error) return fail(error.message);
-        return ok();
-      }
-      const person = forms[table].parse(data);
-      let uid = id;
-      if (!uid) {
-        const res = await admin.createUser({
-          email: person.email,
-          password: password.parse(cmd.password),
-          email_confirm: true,
-        });
-        if (res.error) return fail(res.error.message);
-        uid = res.data.user.id;
-      }
-      const { error } = await db.rpc("save_person", {
-        uid,
-        kind: table,
-        data: person,
-      });
-      if (error) {
-        if (!id) await admin.deleteUser(uid);
-        return fail(error.message);
-      }
-      return ok();
+      return account(db, privileged, cmd);
     }
     if (remove) {
       await db
