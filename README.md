@@ -2,6 +2,10 @@
 
 Student management portal built with Next.js App Router, React, TypeScript, Tailwind CSS, Lucide, Recharts and Supabase. Requires Node.js 22.13+ (24 recommended), npm, and an isolated Supabase project. The sign-in page can render without credentials. Authenticated workflows require Supabase.
 
+## Optional local sandbox
+
+On a machine running Docker, install dependencies with `npm ci` and use `npm run local` to provision local Supabase with the initial migration, seed data, Auth and private Storage. The script creates a private .env.local for local demo use only and refuses to overwrite hosted settings. Run `npm run dev` and use http://localhost:3000/login. Stop the local database services using `npm run local:stop`. Never expose the sandbox ports or demo credentials on a public network. The demo credentials below apply to the unmodified local seed only.
+
 ## Connect Supabase
 
 1. Create a project in the [Supabase dashboard](https://supabase.com/dashboard). Choose the region and protect the database password. Use a fresh project with the default Auth and Storage schemas and the default API row limit of 1,000.

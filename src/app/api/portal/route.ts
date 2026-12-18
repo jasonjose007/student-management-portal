@@ -57,6 +57,19 @@ export async function POST(req: Request) {
     }
     if (remove && !id) return fail("Missing record");
     if (table === "students" || table === "faculty") {
+      if (id && !remove) {
+        const person = forms[table].parse(data);
+        await db.from(table).select("id").eq("id", id).single().throwOnError();
+        await db
+          .rpc("save_person", { uid: id, kind: table, data: person })
+          .throwOnError();
+        return ok();
+      }
+      if (!process.env.SUPABASE_SERVICE_ROLE_KEY)
+        return fail(
+          "Account creation and deletion require the Supabase server key.",
+          503,
+        );
       const privileged = createClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
         process.env.SUPABASE_SERVICE_ROLE_KEY!,
