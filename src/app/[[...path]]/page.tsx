@@ -7,7 +7,9 @@ import { tables } from "@/lib/validators";
 export const dynamic = "force-dynamic";
 export default async function Page({
   params,
+  searchParams,
 }: {
+  searchParams: Promise<{ mode?: string }>;
   params: Promise<{ path?: string[] }>;
 }) {
   const { path = [] } = await params;
@@ -99,6 +101,13 @@ export default async function Page({
       f.status = "overdue";
   });
   return (
-    <Portal key={path.join("/")} d={d} me={me} page={page} detail={detail} />
+    <Portal
+      ai={section !== "student" && (await searchParams).mode === "genai"}
+      key={path.join("/")}
+      d={d}
+      me={me}
+      page={page}
+      detail={detail}
+    />
   );
 }

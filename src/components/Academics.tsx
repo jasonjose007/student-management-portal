@@ -31,7 +31,15 @@ export function CourseList({ d }: { d: Data }) {
     </section>
   );
 }
-export function Book({ d, grades }: { d: Data; grades: boolean }) {
+export function Book({
+  d,
+  grades,
+  ai,
+}: {
+  ai: boolean;
+  d: Data;
+  grades: boolean;
+}) {
   const [id, choose] = useState(d.courses[0]?.id),
     [date, day] = useState(today),
     [changes, set] = useState<Record<string, Record<string, string>>>({}),
@@ -143,7 +151,7 @@ export function Book({ d, grades }: { d: Data; grades: boolean }) {
           "Year",
           ...(grades
             ? ["Internal /40", "Semester /60", "Total", "Letter", "Points"]
-            : ["Status", "Attendance", "Saved reminder"]),
+            : ["Status", "Attendance", ...(ai ? ["Saved reminder"] : [])]),
         ]}
         rows={entries.map((e, i) => {
           const v: Record<string, any> = values[i],
@@ -204,17 +212,21 @@ export function Book({ d, grades }: { d: Data; grades: boolean }) {
               ),
               { id: e.id, status: v.status },
             ]) + "%",
-            saved.length && savedPercent < 75 ? (
-              <button
-                type="button"
-                aria-label={`Draft attendance reminder for ${student.full_name}`}
-                onClick={() => selectDraftEnrollment(e.id)}
-              >
-                Draft reminder · {savedPercent}%
-              </button>
-            ) : (
-              "—"
-            ),
+            ...(ai
+              ? [
+                  saved.length && savedPercent < 75 ? (
+                    <button
+                      type="button"
+                      aria-label={`Draft attendance reminder for ${student.full_name}`}
+                      onClick={() => selectDraftEnrollment(e.id)}
+                    >
+                      Draft reminder · {savedPercent}%
+                    </button>
+                  ) : (
+                    "—"
+                  ),
+                ]
+              : []),
           ];
         })}
       />
@@ -225,7 +237,8 @@ export function Book({ d, grades }: { d: Data; grades: boolean }) {
       >
         {busy ? "Saving…" : grades ? "Save grades" : "Save attendance"}
       </button>
-      {!grades &&
+      {ai &&
+        !grades &&
         selected &&
         selectedRecords.length > 0 &&
         selectedPercent < 75 &&

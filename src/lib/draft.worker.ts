@@ -25,7 +25,9 @@ self.addEventListener("message", async (event: MessageEvent<unknown>) => {
   if (
     running ||
     !input ||
-    (input.kind !== "attendance" && input.kind !== "announcement") ||
+    (input.kind !== "report" &&
+      input.kind !== "attendance" &&
+      input.kind !== "announcement") ||
     (input.tone !== "friendly" && input.tone !== "formal")
   )
     return;

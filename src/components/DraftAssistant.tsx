@@ -1,13 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  attendanceDraft,
-  type DraftKind,
-  type Tone,
-} from "@/lib/draft-assistant";
+import { attendanceDraft, draftPrompt, type Tone } from "@/lib/draft-assistant";
 
 type Props =
+  | { kind: "report"; summary: string }
   | { kind: "attendance"; facts: { percent: number; course: string } }
   | { kind: "announcement"; apply: (draft: string) => void };
 
@@ -48,6 +45,7 @@ export default function DraftAssistant(props: Props) {
 
   function generate() {
     if (working) return;
+    setDraft("");
     setError("");
     setCopied(false);
     setStatus("Starting the on-device model…");
@@ -102,17 +100,37 @@ export default function DraftAssistant(props: Props) {
 
   return (
     <section
-      className="rounded-lg border border-current/20 p-4 stack"
+      className="draft-assistant rounded-lg border border-current/20 p-4 stack"
       aria-label="GenAI drafting assistant"
     >
       <div>
-        <h3 className="font-semibold">GenAI draft assistant</h3>
+        <h3 className="font-semibold">
+          {props.kind === "report"
+            ? "Attendance summary"
+            : "GenAI draft assistant"}
+        </h3>
         <p className="text-sm">
           Runs in this browser. First use downloads about 260 MB. Review every
           draft; AI never sends or saves it.
         </p>
       </div>
-      {props.kind === "attendance" ? (
+      <details>
+        <summary className="cursor-pointer">
+          View prompt · task and tone only
+        </summary>
+        <p>{draftPrompt({ kind: props.kind, tone })}</p>
+        <p>No student records, figures or form text enter the model.</p>
+      </details>
+      {props.kind === "report" ? (
+        <div>
+          <strong>Verified figures</strong>
+          <p>{props.summary}</p>
+          <p>
+            Generate a review request to accompany this summary. Check the
+            figures against the chart and table before copying.
+          </p>
+        </div>
+      ) : props.kind === "attendance" ? (
         <p className="text-sm">
           Saved attendance: <strong>{props.facts.percent}%</strong> · Threshold:
           75%. CampusFlow adds these figures, not the model.
@@ -128,7 +146,10 @@ export default function DraftAssistant(props: Props) {
           Tone
           <select
             value={tone}
-            onChange={(event) => setTone(event.target.value as Tone)}
+            onChange={(event) => {
+              setDraft("");
+              setTone(event.target.value as Tone);
+            }}
             disabled={working}
           >
             <option value="friendly">Friendly</option>
@@ -181,7 +202,11 @@ export default function DraftAssistant(props: Props) {
               disabled={working || !draft.trim()}
               onClick={async () => {
                 try {
-                  await navigator.clipboard.writeText(draft);
+                  await navigator.clipboard.writeText(
+                    props.kind === "report"
+                      ? props.summary + "\n\n" + draft
+                      : draft,
+                  );
                   setCopied(true);
                 } catch {
                   setError(
@@ -190,7 +215,11 @@ export default function DraftAssistant(props: Props) {
                 }
               }}
             >
-              {copied ? "Copied" : "Copy reviewed reminder"}
+              {copied
+                ? "Copied"
+                : props.kind === "report"
+                  ? "Copy reviewed summary"
+                  : "Copy reviewed reminder"}
             </button>
           )}
         </>

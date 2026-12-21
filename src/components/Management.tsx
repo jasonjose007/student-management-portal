@@ -152,10 +152,12 @@ function Import({ d, finish }: { d: Data; finish: () => void }) {
 export default function Management({
   d,
   table,
+  ai,
   me,
 }: {
   d: Data;
   table: Table;
+  ai: boolean;
   me: Row;
 }) {
   const router = useRouter(),
@@ -299,7 +301,13 @@ export default function Management({
                 {columns.map((k) => (
                   <td key={k}>
                     {table === "students" && k === "full_name" ? (
-                      <a href={"/admin/students/" + r.id}>{r.full_name}</a>
+                      <a
+                        href={
+                          "/admin/students/" + r.id + (ai ? "?mode=genai" : "")
+                        }
+                      >
+                        {r.full_name}
+                      </a>
                     ) : (
                       display(k, r)
                     )}
@@ -448,12 +456,12 @@ export default function Management({
                   );
                 },
               )}
-              {table === "announcements" && (
+              {ai && table === "announcements" && (
                 <div className="sm:col-span-2">
                   <DraftAssistant
                     kind="announcement"
                     apply={(draft) => {
-                      const current = (getValues("body") || "").trim();
+                      const current = getValues("body") || "";
                       setValue(
                         "body",
                         [current, draft].filter(Boolean).join("\n\n"),

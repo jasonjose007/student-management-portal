@@ -69,3 +69,21 @@ test("only a complete and relevant opening sentence becomes a draft", () => {
     ),
   );
 });
+
+test("report wording invites review without generating findings", () => {
+  const phrase =
+    "Please review the attendance report and discuss any discrepancies with your team.";
+  assert.equal(reviewedCandidate("report", phrase), phrase);
+  for (const bad of [
+    "Please review attendance at 90%.",
+    "Review attendance for two students.",
+    "Review attendance because it declined.",
+    "Please review attendance for Alex.",
+  ])
+    assert.throws(() => reviewedCandidate("report", bad));
+  for (const tone of ["friendly", "formal"])
+    assert.equal(
+      draftPrompt({ kind: "report", tone, records: ["Alex"], percent: 77 }),
+      draftPrompt({ kind: "report", tone }),
+    );
+});
