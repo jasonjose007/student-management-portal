@@ -133,7 +133,7 @@ export default function DraftAssistant(props: Props) {
       ) : props.kind === "attendance" ? (
         <p className="text-sm">
           Saved attendance: <strong>{props.facts.percent}%</strong> · Threshold:
-          75%. CampusFlow adds these figures, not the model.
+          75%. JCAMP adds these figures, not the model.
         </p>
       ) : (
         <p className="text-sm">

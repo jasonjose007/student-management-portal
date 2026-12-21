@@ -34,7 +34,7 @@ export function Brand() {
   return (
     <strong className="brand">
       <GraduationCap size={35} strokeWidth={2.2} />
-      CampusFlow
+      JCAMP
     </strong>
   );
 }
