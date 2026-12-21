@@ -22,15 +22,8 @@ import {
   School,
   Trash2,
 } from "lucide-react";
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-} from "recharts";
+import AttendanceChart from "./AttendanceChart";
+import { ReportDraft, ModeSwitch, ModeBadge } from "./GenAI";
 import { Role, Row, Data, routes } from "@/types";
 import {
   label,
@@ -81,7 +74,7 @@ function Notices({ d, all = false }: { d: Data; all?: boolean }) {
     </section>
   );
 }
-function Dashboard({ d, me }: { d: Data; me: Row }) {
+function Dashboard({ d, me, suffix }: { suffix: string; d: Data; me: Row }) {
   const rate = attendance(d.attendance),
     pending = d.fees.reduce(
       (n, f) => n + (f.status === "paid" ? 0 : Number(f.amount)),
@@ -115,20 +108,6 @@ function Dashboard({ d, me }: { d: Data; me: Row }) {
     fees: "Pending fees",
     grades: "Current CGPA",
   };
-  const chart = d.departments.map((dep) => {
-    const ids = new Set(
-      d.students.filter((s) => s.department_id === dep.id).map((s) => s.id),
-    );
-    const enrolled = new Set(
-      d.enrollments.filter((e) => ids.has(e.student_id)).map((e) => e.id),
-    );
-    return {
-      name: dep.code,
-      Attendance: attendance(
-        d.attendance.filter((a) => enrolled.has(a.enrollment_id)),
-      ),
-    };
-  });
   return (
     <>
       <div>
@@ -150,7 +129,8 @@ function Dashboard({ d, me }: { d: Data; me: Row }) {
                   ? "reports"
                   : faculty && key === "students"
                     ? "attendance"
-                    : key)
+                    : key) +
+                suffix
               }
             >
               <Icon />
@@ -173,7 +153,7 @@ function Dashboard({ d, me }: { d: Data; me: Row }) {
         <>
           <a
             className="btn primary justify-self-start"
-            href="/faculty/attendance"
+            href={"/faculty/attendance" + suffix}
           >
             Take today’s attendance
           </a>
@@ -181,24 +161,7 @@ function Dashboard({ d, me }: { d: Data; me: Row }) {
         </>
       )}
       <div className={admin ? "grid lg:grid-cols-2 gap-5" : ""}>
-        {admin && (
-          <section className="panel">
-            <h2>Attendance by department</h2>
-            <ResponsiveContainer width="100%" height={280}>
-              <BarChart data={chart}>
-                <CartesianGrid vertical={false} stroke="#7773" />
-                <XAxis dataKey="name" />
-                <YAxis domain={[0, 100]} unit="%" />
-                <Tooltip contentStyle={{ background: "var(--panel)" }} />
-                <Bar
-                  dataKey="Attendance"
-                  fill="#9077ff"
-                  radius={[8, 8, 0, 0]}
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          </section>
-        )}
+        {admin && <AttendanceChart d={d} />}
         <Notices d={d} />
       </div>
     </>
@@ -414,15 +377,18 @@ export default function Portal({
   me,
   page,
   detail,
+  ai,
 }: {
   d: Data;
   me: Row;
   page: string;
+  ai: boolean;
   detail?: string;
 }) {
   const [open, toggle] = useState(false);
   const role: Role = me.role,
     s = find(d.students, detail || me.id)!;
+  const suffix = ai ? "?mode=genai" : "";
   function content() {
     if (detail) {
       const enrollments = d.enrollments.filter((e) => e.student_id === detail);
@@ -448,15 +414,26 @@ export default function Portal({
         </>
       );
     }
-    if (page === "dashboard") return <Dashboard d={d} me={me} />;
+    if (page === "dashboard")
+      return <Dashboard suffix={suffix} d={d} me={me} />;
     if (
       (role === "admin" && tables.includes(page as Table)) ||
       (role === "faculty" && page === "announcements")
     )
-      return <Management table={page as Table} d={d} me={me} />;
+      return <Management ai={ai} table={page as Table} d={d} me={me} />;
     switch (page) {
       case "reports":
-        return <Reports d={d} />;
+        return (
+          <>
+            {ai && role === "admin" && (
+              <>
+                <AttendanceChart d={d} />
+                <ReportDraft records={d.attendance} />
+              </>
+            )}
+            <Reports d={d} />
+          </>
+        );
       case "courses":
       case "timetable":
         return <CourseList d={d} />;
@@ -470,7 +447,7 @@ export default function Portal({
         return <Transcript d={d} s={s} />;
       default:
         return role === "faculty" ? (
-          <Book d={d} grades={page === "gradebook"} />
+          <Book ai={ai} d={d} grades={page === "gradebook"} />
         ) : (
           <Log d={d} s={s} />
         );
@@ -496,7 +473,9 @@ export default function Portal({
             <a
               key={key}
               className={key === page ? "active" : ""}
-              href={"/" + role + (key === "dashboard" ? "" : "/" + key)}
+              href={
+                "/" + role + (key === "dashboard" ? "" : "/" + key) + suffix
+              }
             >
               <Icon />
               {label(key)}
@@ -514,6 +493,7 @@ export default function Portal({
           <LogOut size={17} />
           Sign out
         </button>
+        {role !== "student" && <ModeSwitch ai={ai} />}{" "}
       </aside>
       <main className="workspace">
         <div className="top">
@@ -526,13 +506,31 @@ export default function Portal({
               <Menu />
             </button>
             <h1>{detail ? "Student details" : label(page)}</h1>
+            {ai && <ModeBadge />}
           </div>
           <div className="tools">
             <span className="hidden sm:inline">{me.full_name}</span>
             <Theme />
           </div>
         </div>
-        <div className="stack">{content()}</div>
+        <div className="stack">
+          {ai && page === "dashboard" && (
+            <section className="panel stack">
+              <h2>CampusFlow with GenAI</h2>
+              <div className="tools">
+                <a href={"/" + role + "/announcements" + suffix}>
+                  Draft an announcement
+                </a>
+                {role === "admin" ? (
+                  <a href={"/admin/reports" + suffix}>Summarize attendance</a>
+                ) : (
+                  <a href={"/faculty/attendance" + suffix}>Draft a reminder</a>
+                )}
+              </div>
+            </section>
+          )}
+          {content()}
+        </div>
       </main>
     </>
   );

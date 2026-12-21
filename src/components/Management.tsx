@@ -1,3 +1,4 @@
+import DraftAssistant from "./DraftAssistant";
 import { useState, useRef, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
@@ -151,10 +152,12 @@ function Import({ d, finish }: { d: Data; finish: () => void }) {
 export default function Management({
   d,
   table,
+  ai,
   me,
 }: {
   d: Data;
   table: Table;
+  ai: boolean;
   me: Row;
 }) {
   const router = useRouter(),
@@ -164,7 +167,8 @@ export default function Management({
     [mode, open] = useState(""),
     [item, choose] = useState<Row>(),
     [busy, work] = useState(false);
-  const { register, handleSubmit, reset } = useForm<Record<string, string>>();
+  const { register, handleSubmit, reset, getValues, setValue } =
+    useForm<Record<string, string>>();
   const person = table === "students" || table === "faculty",
     faculty = me.role === "faculty";
   const keys = Object.keys(forms[table].shape);
@@ -297,7 +301,13 @@ export default function Management({
                 {columns.map((k) => (
                   <td key={k}>
                     {table === "students" && k === "full_name" ? (
-                      <a href={"/admin/students/" + r.id}>{r.full_name}</a>
+                      <a
+                        href={
+                          "/admin/students/" + r.id + (ai ? "?mode=genai" : "")
+                        }
+                      >
+                        {r.full_name}
+                      </a>
                     ) : (
                       display(k, r)
                     )}
@@ -445,6 +455,21 @@ export default function Management({
                     </label>
                   );
                 },
+              )}
+              {ai && table === "announcements" && (
+                <div className="sm:col-span-2">
+                  <DraftAssistant
+                    kind="announcement"
+                    apply={(draft) => {
+                      const current = getValues("body") || "";
+                      setValue(
+                        "body",
+                        [current, draft].filter(Boolean).join("\n\n"),
+                        { shouldDirty: true, shouldValidate: true },
+                      );
+                    }}
+                  />
+                </div>
               )}
               <button disabled={busy} className="primary sm:col-span-2">
                 {busy ? "Saving…" : "Save"}

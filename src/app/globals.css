@@ -451,3 +451,37 @@ progress {
     background: white;
   }
 }
+
+aside {
+  display: flex;
+  flex-direction: column;
+}
+aside > * {
+  flex-shrink: 0;
+}
+aside .mode-switch,
+button.mode-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #6437d3;
+  color: white;
+  padding: 14px;
+  border-radius: 12px;
+  font-weight: 600;
+  margin-top: 18px;
+}
+aside .mode-switch:hover,
+button.mode-switch:hover {
+  background: #5124b7;
+  color: white;
+}
+aside button:has(+ .mode-switch) {
+  margin-bottom: auto;
+}
+@media print {
+  .draft-assistant {
+    display: none;
+  }
+}
