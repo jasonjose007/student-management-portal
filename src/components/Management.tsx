@@ -1,3 +1,4 @@
+import DraftAssistant from "./DraftAssistant";
 import { useState, useRef, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
@@ -164,7 +165,8 @@ export default function Management({
     [mode, open] = useState(""),
     [item, choose] = useState<Row>(),
     [busy, work] = useState(false);
-  const { register, handleSubmit, reset } = useForm<Record<string, string>>();
+  const { register, handleSubmit, reset, getValues, setValue } =
+    useForm<Record<string, string>>();
   const person = table === "students" || table === "faculty",
     faculty = me.role === "faculty";
   const keys = Object.keys(forms[table].shape);
@@ -445,6 +447,21 @@ export default function Management({
                     </label>
                   );
                 },
+              )}
+              {table === "announcements" && (
+                <div className="sm:col-span-2">
+                  <DraftAssistant
+                    kind="announcement"
+                    apply={(draft) => {
+                      const current = (getValues("body") || "").trim();
+                      setValue(
+                        "body",
+                        [current, draft].filter(Boolean).join("\n\n"),
+                        { shouldDirty: true, shouldValidate: true },
+                      );
+                    }}
+                  />
+                </div>
               )}
               <button disabled={busy} className="primary sm:col-span-2">
                 {busy ? "Saving…" : "Save"}

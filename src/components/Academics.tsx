@@ -13,6 +13,7 @@ import {
 } from "@/lib/data";
 import { batches } from "@/lib/validators";
 import { Grid, Export, Print, stats, statHead } from "./Reports";
+import DraftAssistant from "./DraftAssistant";
 export function CourseList({ d }: { d: Data }) {
   return (
     <section className="panel">
@@ -34,7 +35,8 @@ export function Book({ d, grades }: { d: Data; grades: boolean }) {
   const [id, choose] = useState(d.courses[0]?.id),
     [date, day] = useState(today),
     [changes, set] = useState<Record<string, Record<string, string>>>({}),
-    [busy, work] = useState(false);
+    [busy, work] = useState(false),
+    [draftEnrollment, selectDraftEnrollment] = useState("");
   const router = useRouter();
   const [year, selectYear] = useState("");
   const roster = d.enrollments.filter((e) => e.course_id === id);
@@ -43,6 +45,14 @@ export function Book({ d, grades }: { d: Data; grades: boolean }) {
     .reverse();
   const entries = roster.filter((e) => e.academic_year === (year || years[0]));
   const key = grades ? "grades" : "attendance";
+  const selected = grades
+    ? undefined
+    : entries.find((e) => e.id === draftEnrollment);
+  const savedFor = (id: string) =>
+    d.attendance.filter((row) => row.enrollment_id === id);
+  const selectedRecords = selected ? savedFor(selected.id) : [];
+  const selectedPercent = attendance(selectedRecords);
+  const selectedCourse = find(d.courses, id)?.title;
   const values = entries.map((e) => {
     const row = d[key].find(
       (a) => a.enrollment_id === e.id && (grades || a.date === date),
@@ -88,6 +98,7 @@ export function Book({ d, grades }: { d: Data; grades: boolean }) {
           value={id}
           onChange={(e) => {
             choose(e.target.value);
+            selectDraftEnrollment("");
             selectYear("");
             set({});
           }}
@@ -104,6 +115,7 @@ export function Book({ d, grades }: { d: Data; grades: boolean }) {
             value={year || years[0]}
             onChange={(e) => {
               selectYear(e.target.value);
+              selectDraftEnrollment("");
               set({});
             }}
           >
@@ -131,7 +143,7 @@ export function Book({ d, grades }: { d: Data; grades: boolean }) {
           "Year",
           ...(grades
             ? ["Internal /40", "Semester /60", "Total", "Letter", "Points"]
-            : ["Status", "Attendance"]),
+            : ["Status", "Attendance", "Saved reminder"]),
         ]}
         rows={entries.map((e, i) => {
           const v: Record<string, any> = values[i],
@@ -171,6 +183,8 @@ export function Book({ d, grades }: { d: Data; grades: boolean }) {
               point,
             ];
           }
+          const saved = savedFor(e.id);
+          const savedPercent = attendance(saved);
           return [
             ...first,
             <div key={e.id}>
@@ -190,6 +204,17 @@ export function Book({ d, grades }: { d: Data; grades: boolean }) {
               ),
               { id: e.id, status: v.status },
             ]) + "%",
+            saved.length && savedPercent < 75 ? (
+              <button
+                type="button"
+                aria-label={`Draft attendance reminder for ${student.full_name}`}
+                onClick={() => selectDraftEnrollment(e.id)}
+              >
+                Draft reminder · {savedPercent}%
+              </button>
+            ) : (
+              "—"
+            ),
           ];
         })}
       />
@@ -200,6 +225,27 @@ export function Book({ d, grades }: { d: Data; grades: boolean }) {
       >
         {busy ? "Saving…" : grades ? "Save grades" : "Save attendance"}
       </button>
+      {!grades &&
+        selected &&
+        selectedRecords.length > 0 &&
+        selectedPercent < 75 &&
+        selectedCourse && (
+          <div className="stack">
+            <div className="tools">
+              <h2>
+                Reminder for {find(d.students, selected.student_id)?.full_name}
+              </h2>
+              <button type="button" onClick={() => selectDraftEnrollment("")}>
+                Close reminder
+              </button>
+            </div>
+            <DraftAssistant
+              key={`${selected.id}:${selectedPercent}:${selectedCourse}`}
+              kind="attendance"
+              facts={{ percent: selectedPercent, course: selectedCourse }}
+            />
+          </div>
+        )}
     </section>
   );
 }

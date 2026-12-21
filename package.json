@@ -5,11 +5,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node tests/database.mjs",
+    "test": "node tests/database.mjs && node --test tests/draft-assistant.mjs",
     "local": "node scripts/local.mjs",
     "local:stop": "supabase stop"
   },
   "dependencies": {
+    "@huggingface/transformers": "3.8.1",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.1",
     "jspdf": "^4.2.1",

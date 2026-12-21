@@ -4,7 +4,11 @@ export async function middleware(req: NextRequest) {
   const path = req.nextUrl.pathname,
     section = path.split("/")[1];
   const go = (url: string) => NextResponse.redirect(new URL(url, req.url));
-  if (["login", "forgot-password", "auth"].includes(section))
+  // The standalone comparison page uses only synthetic data and has no write path.
+  if (
+    path === "/genai-demo" ||
+    ["login", "forgot-password", "auth"].includes(section)
+  )
     return NextResponse.next();
   if (
     !process.env.NEXT_PUBLIC_SUPABASE_URL ||
