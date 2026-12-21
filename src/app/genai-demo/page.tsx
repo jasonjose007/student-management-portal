@@ -32,9 +32,9 @@ export default function GenAIDemo() {
     <main className="mx-auto max-w-6xl px-5 py-10 stack">
       <header className="stack">
         <p className="uppercase text-xs tracking-widest">
-          CampusFlow · Fictional data · No publishing
+          JCAMP · Fictional data · No publishing
         </p>
-        <h1>CampusFlow {ai ? <ModeBadge /> : "original"}</h1>
+        <h1>JCAMP {ai ? <ModeBadge /> : "original"}</h1>
         <p>
           Try a staff task, then select Generative-AI to compare your work with
           a local draft.

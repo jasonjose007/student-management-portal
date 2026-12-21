@@ -1,4 +1,4 @@
-# CampusFlow
+# JCAMP
 
 Student management portal built with Next.js App Router, React, TypeScript, Tailwind CSS, Lucide, Recharts and Supabase. Requires Node.js 22.13+ (24 recommended), npm, and an isolated Supabase project. The sign-in page can render without credentials. Authenticated workflows require Supabase.
 

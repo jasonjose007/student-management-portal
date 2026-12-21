@@ -516,7 +516,7 @@ export default function Portal({
         <div className="stack">
           {ai && page === "dashboard" && (
             <section className="panel stack">
-              <h2>CampusFlow with GenAI</h2>
+              <h2>JCAMP with GenAI</h2>
               <div className="tools">
                 <a href={"/" + role + "/announcements" + suffix}>
                   Draft an announcement
