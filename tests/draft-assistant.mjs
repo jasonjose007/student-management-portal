@@ -87,3 +87,10 @@ test("report wording invites review without generating findings", () => {
       draftPrompt({ kind: "report", tone }),
     );
 });
+
+test("accept both review requests produced by the pinned model", () => {
+  for (const text of [
+    "Please review the attendance report and inquire about any issues with your team.",
+    "Please examine the attendance report and inquire about any discrepancies with your team.",
+  ]) assert.equal(reviewedCandidate("report", text), text);
+});

@@ -66,7 +66,7 @@ export function reviewedCandidate(kind: DraftKind, raw: string) {
   if (kind === "report") {
     // A review request only. Never accept generated findings or quantities.
     const allowed = new Set(
-      "please kindly review check examine look at over go through read the this your our attendance report records data figures and discuss address ask contact talk to about with any differences discrepancies questions concerns issues inconsistencies you may have find see notice identify team members colleagues staff for clarification support help if needed in it".split(
+      "please kindly review check examine look at over go through read the this your our attendance report records data figures and discuss address ask inquire contact talk to about with any differences discrepancies questions concerns issues inconsistencies you may have find see notice identify team members colleagues staff for clarification support help if needed in it".split(
         " ",
       ),
     );
