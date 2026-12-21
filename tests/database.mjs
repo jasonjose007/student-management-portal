@@ -97,6 +97,47 @@ create table storage.objects(name text,bucket_id text);`);
 
   assert.equal((await rows("select * from attendance")).length, 540);
   assert.equal((await rows("select * from profiles")).length, 14);
+  await db.exec("reset role");
+  await db.exec(
+    readFileSync("supabase/migrations/20261221000000_reminder.sql", "utf8"),
+  );
+  const [r] = await rows(
+    "select e.id,e.student_id,c.faculty_id from enrollments e join courses c on c.id=e.course_id where faculty_id is not null limit 1",
+  );
+  const query = (actor = r.faculty_id, claim = false) =>
+    rows(
+      `select * from reminder_target('${actor}','${r.id}'${claim ? ",(select email from profiles where id='" + r.student_id + "'),0" : ""})`,
+    );
+  await db.exec(
+    `update attendance set status='absent' where enrollment_id='${r.id}'`,
+  );
+  assert.deepEqual(await query(), []);
+  await db.exec(
+    `insert into reminder_private.verified(student,address) select id,email from profiles where id='${r.student_id}'`,
+  );
+  assert.equal((await query())[0].rate, 0);
+  assert.deepEqual(await query(r.student_id), []);
+  assert.deepEqual(
+    await query(
+      users.find((u) => u.role === "faculty" && u.id !== r.faculty_id).id,
+    ),
+    [],
+  );
+  await login("faculty1");
+  await assert.rejects(query());
+  await db.exec("reset role");
+  assert.equal(
+    (await rows("select * from reminder_private.attempts")).length,
+    0,
+  );
+  assert.equal((await query(undefined, true)).length, 1);
+  assert.deepEqual(await query(undefined, true), []);
+  await db.exec(
+    `update attendance set status='late' where enrollment_id='${r.id}'`,
+  );
+  assert.deepEqual(await query(), []);
+  await db.exec(`delete from attendance where enrollment_id='${r.id}'`);
+  assert.deepEqual(await query(), []);
   console.log("PostgreSQL schema, seed and RBAC passed");
 } catch (e) {
   console.error(e.message, e.where, e.position);

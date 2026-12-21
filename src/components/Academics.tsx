@@ -255,6 +255,7 @@ export function Book({
             <DraftAssistant
               key={`${selected.id}:${selectedPercent}:${selectedCourse}`}
               kind="attendance"
+              enrollment={selected.id}
               facts={{ percent: selectedPercent, course: selectedCourse }}
             />
           </div>

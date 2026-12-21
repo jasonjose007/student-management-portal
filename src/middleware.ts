@@ -54,6 +54,7 @@ export async function middleware(req: NextRequest) {
       (req.method !== "POST" ||
         (data.role === "student" && resource !== "contact") ||
         (data.role === "faculty" &&
+          path !== "/api/reminder" &&
           !["attendance", "grades", "announcements"].includes(resource))))
   )
     return section === "api"

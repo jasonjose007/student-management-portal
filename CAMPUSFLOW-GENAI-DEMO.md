@@ -22,3 +22,22 @@ Start on the original dashboard. Open the sidebar on mobile. Choose the purple *
 - Students retain the original portal. No model controls appear.
 
 The worker receives only an approved task and tone. The prompt contains no names, credentials, grades, dates from forms, or attendance records. Generated wording may be wrong. Check tone and meaning before using it. The model cannot publish, save, calculate grades or change attendance.
+
+## Practice one attendance email
+
+Open /genai-demo → Attendance reminder → Generative-AI. The fictional student's saved attendance is 72%. Pick Friendly → Generate AI draft. Review the wording. Only a sentence matching one of two reviewed model outputs is eligible for email. Otherwise use Standard portal reminder. You can also skip the download and practice with the standard option immediately.
+
+Select Preview email. Check the fictional recipient, neutral subject, private sign-in link and plain text. No percentages or course names go into the email. Tick the approval box → Capture test locally. The capture stays in this tab and disappears on leaving the task. It never calls the mail API.
+
+## Faculty setup for a separately authorized pilot
+
+Sending is off by default. Never use production data in previews. Run npm test for isolated PostgreSQL and fake transport checks. The migration is prepared only. Review and apply supabase/migrations/20261221000000_reminder.sql separately to an isolated project after the existing schema. Keep reminder_private outside exposed schemas.
+
+1. Confirm the student controls the mailbox through an approved independent verification process. Existing administrator-created accounts can be auto-confirmed. Do not treat that flag alone as proof. Use the existing password reset flow for an authorized existing account. Never request a mailbox password.
+2. A trusted database operator records the verified student UUID and exact current Auth address in reminder_private.verified (student, address) using bound parameters. Remove the entry on withdrawal or address change. The profile and confirmed Auth email must match. No verified entry means no preview or send.
+3. Set server-only REMINDER_ORIGIN to the trusted HTTPS portal origin without a trailing slash and SUPABASE_SERVICE_ROLE_KEY for that isolated project. Never expose the service key to the browser. Preview without a sender first.
+4. Only after approval of the mailbox, sender and wording, configure a verified Resend sender address in REMINDER_FROM and a send-only RESEND_API_KEY. Set REMINDER_ENABLED=true only in the intended environment. Leave previews disabled. No automatic sending is configured.
+5. Faculty → Generative-AI → Attendance → select the course and year → Draft reminder below 75% → review wording → Preview email → verify recipient, subject and body → approve → Send one reminder. Preview expires after five minutes. A changed address or rate requires a fresh preview.
+6. Provider acceptance does not confirm inbox delivery. Check provider activity and the authorized test inbox independently. On timeout or rejection, investigate before another attempt. A committed reservation blocks retries for 24 hours per enrollment even if delivery is uncertain. Faculty are limited to ten attempts per rolling hour. The private attempt ledger contains enrollment, actor and time only. Set an approved retention policy before rollout.
+
+Implementation references include [Supabase getUser](https://supabase.com/docs/reference/javascript/auth-getuser), [RPC](https://supabase.com/docs/reference/javascript/rpc), [Resend send email](https://resend.com/docs/api-reference/emails/send-email) and [idempotency](https://resend.com/docs/dashboard/emails/idempotency-keys).
