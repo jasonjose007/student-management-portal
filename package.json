@@ -5,7 +5,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node tests/database.mjs && node --test tests/draft-assistant.mjs",
+    "test": "node tests/database.mjs && node --test tests/draft-assistant.mjs tests/reminder.mjs",
     "local": "node scripts/local.mjs",
     "local:stop": "supabase stop"
   },

@@ -1,11 +1,16 @@
 "use client";
 
+import ReminderEmail from "./ReminderEmail";
 import { useEffect, useRef, useState } from "react";
 import { attendanceDraft, draftPrompt, type Tone } from "@/lib/draft-assistant";
 
 type Props =
   | { kind: "report"; summary: string }
-  | { kind: "attendance"; facts: { percent: number; course: string } }
+  | {
+      kind: "attendance";
+      enrollment?: string;
+      facts: { percent: number; course: string };
+    }
   | { kind: "announcement"; apply: (draft: string) => void };
 
 type DraftReply =
@@ -224,6 +229,14 @@ export default function DraftAssistant(props: Props) {
           )}
         </>
       )}
+      {props.kind === "attendance" && !working && (
+        <ReminderEmail
+          key={draft}
+          draft={draft}
+          enrollment={props.enrollment}
+          rate={props.facts.percent}
+        />
+      )}{" "}
     </section>
   );
 }
